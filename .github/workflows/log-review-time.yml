@@ -31,6 +31,14 @@ jobs:
             exit 0
           fi
 
+          # The list includes the review that triggered this run.
+          APPROVALS=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews" \
+            --jq ".[] | select(.user.login == \"$REVIEWER\" and .state == \"APPROVED\") | .id" | wc -l)
+          if [ "$APPROVALS" -gt 1 ]; then
+            echo "$REVIEWER already approved PR #$PR_NUMBER before; time was logged then, skipping"
+            exit 0
+          fi
+
           TICKET=$(echo "$PR_TITLE" | grep -oE 'QDLY-[0-9]+' | head -1)
           if [ -n "$TICKET" ]; then
             echo "Ticket $TICKET found in PR title"
