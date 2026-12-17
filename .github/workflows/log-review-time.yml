@@ -59,13 +59,16 @@ jobs:
             exit 0
           fi
 
-          CHANGED_FILES=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.changed_files')
-          echo "Changed files: $CHANGED_FILES"
+          read -r CHANGED_FILES CHANGED_LINES < <(gh api "repos/$REPO/pulls/$PR_NUMBER" \
+            --jq '"\(.changed_files) \(.additions + .deletions)"')
+          echo "Changed files: $CHANGED_FILES, changed lines: $CHANGED_LINES"
 
-          if [ "$CHANGED_FILES" -le 6 ]; then
-            TIME="15m"
+          if [ "$CHANGED_LINES" -lt 100 ]; then
+            TIME="5m"
+          elif [ "$CHANGED_FILES" -le 6 ]; then
+            TIME="10m"
           else
-            TIME="30m"
+            TIME="20m"
           fi
 
           curl -fsS -u "$JIRA_EMAIL:$JIRA_TOKEN" \
